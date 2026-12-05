@@ -54,7 +54,29 @@ export function todayKey(now = new Date()) {
   return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
 }
 
-const isDoneToday = (t) => t.lastDone === todayKey();
+/**
+ * "Done - for the week": hidden until the next Monday at 04:00.
+ * It is stored in the same "Last done" column as the date of the SUNDAY before that Monday: a task is
+ * hidden while its Last done date is today or later, so it stays hidden through Sunday and is back
+ * when the new day (Monday 04:00) starts. On a Sunday this equals "for today" (Monday is tomorrow).
+ */
+export function weekPostponeKey(now = new Date()) {
+  const d = new Date(now.getTime() - DAY_START_HOUR * 3600e3);
+  const daysToMonday = ((8 - d.getDay()) % 7) || 7; // Sun 1, Mon 7, Tue 6 ... Sat 2
+  d.setDate(d.getDate() + daysToMonday - 1);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** The day a postponed task comes back (the day after its stored date), e.g. "Mon 07.Dec". */
+function returnLabel(lastDone) {
+  const [y, m, d] = lastDone.split('-').map(Number);
+  const back = new Date(y, m - 1, d + 1);
+  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][back.getDay()] + ' ' + pad2(back.getDate()) + '.' + MONTHS[back.getMonth()];
+}
+
+// hidden = done today (Last done = today) or postponed (Last done in the future)
+const isDoneToday = (t) => !!t.lastDone && t.lastDone >= todayKey();
 const visibleTasks = () => state.tasks.filter((t) => !isDoneToday(t));
 const doneTodayTasks = () => state.tasks.filter(isDoneToday);
 
@@ -186,8 +208,8 @@ function renderNote(task) {
     );
   } else if (state.mode === 'done') {
     children.push(
-      el('div', { class: 'details', text: 'Done - for today only, or forever?' }),
-      el('div', { class: 'hint', text: 'For today: comes back tomorrow (new day starts at 04:00). Forever: deletes it from the sheet.' }),
+      el('div', { class: 'details', text: 'Done - for today, for the week, or forever?' }),
+      el('div', { class: 'hint', text: 'For today: comes back tomorrow at 04:00. For the week: comes back next Monday at 04:00. Forever: deletes it from the sheet.' }),
       el('div', { class: 'note-actions' },
         el('button', {
           type: 'button', text: 'For today', disabled: busy,
@@ -195,6 +217,14 @@ function renderNote(task) {
             state.expanded = null;
             state.mode = 'view';
             mutate('PATCH', { row: task.row, expectName: task.name, fields: { lastDone: todayKey(), status: 'Open' } });
+          }
+        }),
+        el('button', {
+          type: 'button', text: 'For the week', disabled: busy,
+          onclick: () => {
+            state.expanded = null;
+            state.mode = 'view';
+            mutate('PATCH', { row: task.row, expectName: task.name, fields: { lastDone: weekPostponeKey(), status: 'Open' } });
           }
         }),
         el('button', {
@@ -281,7 +311,7 @@ function renderDoneToday(list) {
   const items = sortTasks(list).map((t) =>
     el('li', { class: 'done-item' + (CATEGORIES.includes(t.category) ? ' cat-' + t.category : '') },
       el('span', { class: 'done-name', text: t.name }),
-      el('span', { class: 'done-meta', text: [t.category, t.priority].filter(Boolean).join(' · ') }),
+      el('span', { class: 'done-meta', text: [t.category, t.priority].filter(Boolean).join(' · ') + (t.lastDone > todayKey() ? ' · back ' + returnLabel(t.lastDone) + ' 04:00' : '') }),
       el('button', {
         type: 'button', class: 'btn small', text: 'Reopen', disabled: state.busy,
         onclick: () => mutate('PATCH', { row: t.row, expectName: t.name, fields: { lastDone: '' } })
@@ -289,7 +319,7 @@ function renderDoneToday(list) {
     )
   );
   const box = el('details', { class: 'done-today' },
-    el('summary', { text: 'Done today (' + list.length + ')' }),
+    el('summary', { text: (list.some((t) => t.lastDone > todayKey()) ? 'Done / postponed (' : 'Done today (') + list.length + ')' }),
     el('ul', {}, items)
   );
   if (state.doneOpen) box.open = true;
