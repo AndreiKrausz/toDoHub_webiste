@@ -1,6 +1,6 @@
 // Todo Hub service worker: keeps the app files on the phone so it opens even without a connection.
 // Online it always fetches fresh files first (so updates arrive by themselves).
-const CACHE = 'todohub-1a1470f5df';
+const CACHE = 'todohub-2f05ae2935';
 const SHELL = ["./","app.js","icon-192.png","icon-512.png","icon-maskable-512.png","index.html","lib.js","manifest.webmanifest","mode.js","pages/home.js","pages/settings.js","pages/tasks.js","standalone.js","style.css"];
 
 self.addEventListener('install', (e) => {
