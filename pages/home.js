@@ -111,6 +111,9 @@ function mount(container) {
     try {
       const p = await api('/api/place' + (pos ? '?lat=' + pos.lat + '&lon=' + pos.lon : ''));
       if (!alive()) return;
+      if (p.named === false && saved && saved.name && Math.abs(saved.lat - p.lat) < 0.3 && Math.abs(saved.lon - p.lon) < 0.3) {
+        p.name = saved.name; // name lookup failed this time: keep the last good name for the same area
+      }
       place = p;
       savePlace(p);
       location_.textContent = '📍 ' + p.name;
