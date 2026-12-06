@@ -6,9 +6,9 @@
 // The Script URL and token are typed once in Settings and stay in this browser only.
 
 const CFG_KEY = 'todohub.cfg';
-const REQUIRED_SCRIPT_VERSION = 5; // Code.gs version this app expects
+const REQUIRED_SCRIPT_VERSION = 6; // Code.gs version this app expects
 const CATEGORIES = ['OLI', 'AllDay', 'Home', 'Plans', 'Outside'];
-const PRIORITIES = ['UrgentNow', 'MustToday', 'Today', 'MustWeek', 'Week', 'Optional', 'KnowOf'];
+const PRIORITIES = ['UrgentNow', 'MustToday', 'MustWeek', 'ShouldDo', 'KnowOf'];
 const STATUSES = ['Open', 'Pending'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const URL_RE = /^(https:\/\/script\.google\.com\/(a\/macros\/[^\/]+\/|macros\/)s\/[A-Za-z0-9_-]+\/exec|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/exec)$/;
