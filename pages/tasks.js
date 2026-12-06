@@ -3,7 +3,7 @@ import { STANDALONE } from '../mode.js';
 
 // Order here = display order everywhere (change names here AND in apps-script/Code.gs + server.js).
 export const CATEGORIES = ['OLI', 'AllDay', 'Home', 'Plans', 'Outside'];
-export const PRIORITIES = ['UrgentNow', 'MustToday', 'Today', 'MustWeek', 'Week', 'Optional', 'KnowOf'];
+export const PRIORITIES = ['UrgentNow', 'MustToday', 'MustWeek', 'ShouldDo', 'KnowOf'];
 
 
 const AUTO_REFRESH_MS = 90 * 1000;
