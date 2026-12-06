@@ -24,7 +24,8 @@ html { color-scheme: dark; }
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: radial-gradient(1100px 500px at 15% -10%, rgba(255, 255, 255, .06), transparent 70%), var(--bg);
+  min-height: 100vh;
   color: var(--fg);
   font: 600 var(--base-size)/1.45 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
 }
@@ -57,7 +58,7 @@ a:hover { text-decoration: underline; }
   border-radius: 6px 6px 0 0;
 }
 #menu button:hover { background: #1a1a1c; }
-#menu button.active { border-bottom-color: var(--red); background: #161617; }
+#menu button.active { border-bottom-color: var(--red); background: linear-gradient(180deg, #1d1d20, #141415); box-shadow: 0 6px 14px -8px var(--red); }
 #menu button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 
 #page { padding: 18px 24px 60px; max-width: 1400px; margin: 0 auto; }
@@ -101,14 +102,16 @@ a:hover { text-decoration: underline; }
 .status.err { color: #ff8a80; }
 
 .btn {
-  background: #1b1b1d;
+  background: linear-gradient(180deg, #2a2a2d, #1b1b1d);
   border: 1px solid #55555a;
-  border-radius: 8px;
+  border-radius: 10px;
+  transition: background .15s ease, border-color .15s ease, box-shadow .15s ease, transform .1s ease;
   padding: 7px 16px;
   cursor: pointer;
   font-weight: 700;
 }
-.btn:hover:not(:disabled) { background: #2a2a2d; border-color: #888; }
+.btn:hover:not(:disabled) { background: linear-gradient(180deg, #38383c, #26262a); border-color: #999; box-shadow: 0 0 14px rgba(255, 255, 255, .12); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: .5; cursor: default; }
 .btn.primary { border-color: var(--fg); }
 .btn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
@@ -132,22 +135,72 @@ a:hover { text-decoration: underline; }
 
 .note {
   --c: var(--note-other);
-  background: var(--c);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  /* glassy look: a soft light from the top-left, a little shade at the bottom-right, then the category colour */
+  background: linear-gradient(145deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .08) 38%, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, .09) 100%), var(--c);
   color: #000;
-  border-radius: 3px 3px 14px 3px;
+  border-radius: 16px;
   padding: 12px 14px;
   min-height: 84px;
-  box-shadow: 3px 5px 10px rgba(0, 0, 0, .55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .55),
+    inset 0 -1px 0 rgba(0, 0, 0, .18),
+    0 6px 16px rgba(0, 0, 0, .55);
   cursor: pointer;
   overflow-wrap: anywhere;
   font-weight: 700;
-  transition: transform .12s ease;
+  transition: transform .18s ease, box-shadow .2s ease, filter .2s ease;
   text-align: left;
   border: 0;
   width: 100%;
   display: block;
 }
-.note:hover { transform: translateY(-2px); }
+
+/* diagonal shine: a soft white band sweeps across every note now and then */
+.note::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, .0) 20%, rgba(255, 255, 255, .55) 50%, rgba(255, 255, 255, .0) 80%, transparent 100%);
+  transform: translateX(-160%) skewX(-22deg);
+  pointer-events: none;
+  z-index: 1;
+  animation: note-shine 7s ease-in-out infinite;
+  animation-delay: -1s;
+}
+.note:nth-child(3n + 2)::after { animation-delay: -3s; }
+.note:nth-child(3n)::after { animation-delay: -5.2s; }
+.note:nth-child(5n + 1)::after { animation-delay: -6.1s; }
+@keyframes note-shine {
+  0% { transform: translateX(-160%) skewX(-22deg); }
+  16% { transform: translateX(330%) skewX(-22deg); }
+  100% { transform: translateX(330%) skewX(-22deg); }
+}
+@keyframes note-shine-hover {
+  0% { transform: translateX(-160%) skewX(-22deg); }
+  100% { transform: translateX(330%) skewX(-22deg); }
+}
+
+/* light up when the mouse is over a note */
+.note:hover {
+  transform: translateY(-3px) scale(1.02);
+  filter: brightness(1.12) saturate(1.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .7),
+    inset 0 0 0 1px rgba(255, 255, 255, .35),
+    0 10px 24px rgba(0, 0, 0, .55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .7),
+    inset 0 0 0 1px rgba(255, 255, 255, .35),
+    0 10px 24px rgba(0, 0, 0, .5),
+    0 0 26px 2px color-mix(in srgb, var(--c) 75%, transparent);
+}
+.note:hover::after { animation: note-shine-hover .75s ease-out 1; }
 .note:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
 .note.cat-OLI { --c: var(--note-oli); }
 .note.cat-AllDay { --c: var(--note-allday); }
@@ -162,8 +215,10 @@ a:hover { text-decoration: underline; }
   cursor: default;
   transform: none;
   min-height: 160px;
+  overflow: visible;
 }
-.note.open:hover { transform: none; }
+.note.open:hover { transform: none; filter: none; }
+.note.open::after { display: none; }
 @media (max-width: 520px) { .note.open { grid-column: 1 / -1; } }
 
 .note .title { font-size: 1.02em; }
@@ -258,9 +313,11 @@ dialog .form-error { color: #ff8a80; font-weight: 500; min-height: 1.2em; }
   gap: 12px;
   padding: 6px 12px;
   border-left: 6px solid var(--c);
-  background: #141416;
-  border-radius: 4px;
+  background: linear-gradient(90deg, #1c1c1f, #141416);
+  border-radius: 10px;
+  transition: background .15s ease, transform .15s ease;
 }
+.done-item:hover { background: linear-gradient(90deg, #2a2a2e, #1b1b1e); transform: translateX(2px); }
 .done-item.cat-OLI { --c: var(--note-oli); }
 .done-item.cat-AllDay { --c: var(--note-allday); }
 .done-item.cat-Home { --c: var(--note-home); }
@@ -316,4 +373,11 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   .note.open { grid-column: 1 / -1; }
   .note-actions { gap: 8px; }
   .done-item { flex-wrap: wrap; }
+}
+
+/* ---------- respect "reduce motion" ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .note::after { animation: none; display: none; }
+  .note, .btn, .done-item { transition: none; }
+  .note:hover { transform: none; }
 }

@@ -229,13 +229,25 @@ async function handlePlace(q) {
     const lat = num(q.get('lat'), -90, 90, 'lat');
     const lon = num(q.get('lon'), -180, 180, 'lon');
     let name = lat.toFixed(3) + ', ' + lon.toFixed(3);
+    const key = lat.toFixed(2) + ',' + lon.toFixed(2);
+    let found = '';
     try {
-      const d = await cached('rev:' + lat.toFixed(2) + ',' + lon.toFixed(2), 24 * 3600e3, () =>
+      const d = await cached('rev:' + key, 24 * 3600e3, () =>
         fetchJson('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en&latitude=' + lat + '&longitude=' + lon));
       const place = d.city || d.locality || d.principalSubdivision;
-      if (place) name = d.countryName ? place + ', ' + d.countryName : place;
-    } catch { /* keep coordinates as the name */ }
-    return { lat, lon, name, source: 'browser' };
+      if (place) found = d.countryName ? place + ', ' + d.countryName : place;
+    } catch { /* try the second service */ }
+    if (!found) {
+      try {
+        const d = await cached('rev2:' + key, 24 * 3600e3, () =>
+          fetchJson('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=en&lat=' + lat + '&lon=' + lon));
+        const a = (d && d.address) || {};
+        const place = a.city || a.town || a.village || a.municipality || a.county || a.state;
+        if (place) found = a.country ? place + ', ' + a.country : place;
+      } catch { /* keep coordinates as the name */ }
+    }
+    if (found) name = found;
+    return { lat, lon, name, source: 'browser', named: !!found };
   }
   // fallback: approximate location from this phone's public IP address
   const d = await cached('ip', 30 * 60e3, () => fetchJson('https://ipwho.is/'));
